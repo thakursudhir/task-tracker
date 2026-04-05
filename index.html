@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Task Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f7f5f0;--surface:#fff;--border:#ddd8ce;--border-light:#ece8e0;
+    --text:#1a1714;--muted:#8a8070;--accent:#3b5bdb;--accent-light:#e8ecfd;
+    --ws:#fff3cd;--wu:#ffeeba;--done:#2f9e44;--done-bg:#ebfbee;
+    --streak:#e67700;--hbg:#1a1714;--htext:#f7f5f0;--hover:#faf9f7;
+    --shadow:0 2px 12px rgba(0,0,0,.07);--cell:28px;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;font-size:13px}
+
+  /* TOP BAR */
+  .topbar{background:var(--hbg);color:var(--htext);padding:13px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,.22)}
+  .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{font-family:'Fraunces',serif;font-size:19px;font-weight:700;letter-spacing:-.5px;white-space:nowrap}
+  .logo span{color:#a5b4fc}
+  .month-nav{display:flex;align-items:center;gap:5px}
+  .month-nav select{font-family:'DM Mono',monospace;font-size:12px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:5px 8px;cursor:pointer;outline:none}
+  .month-nav select option{background:#1a1714;color:#fff}
+  .nav-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:5px;padding:5px 10px;cursor:pointer;font-size:14px;transition:.15s;line-height:1}
+  .nav-btn:hover{background:rgba(255,255,255,.22)}
+  .actions{display:flex;gap:7px;flex-wrap:wrap}
+  .btn{font-family:'DM Mono',monospace;font-size:11px;font-weight:500;padding:6px 12px;border-radius:5px;border:none;cursor:pointer;transition:.15s;letter-spacing:.04em;text-transform:uppercase}
+  .bp{background:var(--accent);color:#fff}.bp:hover{background:#2f4ac7}
+  .bg{background:rgba(255,255,255,.1);color:var(--htext);border:1px solid rgba(255,255,255,.15)}.bg:hover{background:rgba(255,255,255,.2)}
+  .bd{background:#c92a2a;color:#fff}.bd:hover{background:#a61e1e}
+  .bs{background:var(--done);color:#fff}.bs:hover{background:#237032}
+  .bsm{font-size:10px;padding:4px 9px}
+
+  /* LAYOUT */
+  .wrap{padding:20px 14px 48px;max-width:1700px;margin:0 auto}
+  .card{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--border-light);margin-bottom:22px;overflow:hidden}
+  .ch{background:var(--hbg);color:var(--htext);padding:10px 16px;display:flex;align-items:center;gap:8px;font-family:'Fraunces',serif;font-size:14px;font-weight:700}
+
+  /* YEAR OVERVIEW */
+  .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:16px}
+  .ov-tile{background:#faf9f6;border:1px solid var(--border);border-radius:8px;padding:10px 13px;text-align:center;cursor:pointer;transition:.15s}
+  .ov-tile:hover{border-color:var(--accent);background:var(--accent-light)}
+  .ov-tile.cur{border-color:var(--accent);background:var(--accent-light)}
+  .ov-name{font-family:'Fraunces',serif;font-size:13px;font-weight:700}
+  .ov-pct{font-size:19px;font-weight:700;color:var(--done);margin:3px 0}
+  .ov-bar{height:4px;background:#e8e4dc;border-radius:3px;overflow:hidden}
+  .ov-fill{height:100%;background:var(--done);border-radius:3px}
+  .ov-sub{font-size:9px;color:var(--muted);margin-top:2px}
+
+  /* STATS */
+  .stats{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;background:#faf9f6;border-bottom:1px solid var(--border-light)}
+  .pill{display:flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:4px 11px;font-size:11px}
+  .pill .v{font-weight:700;font-size:13px}
+
+  /* TABLE */
+  .tw{overflow-x:auto}
+  table.tt{border-collapse:collapse;width:100%}
+  .tt th,.tt td{border:1px solid var(--border);padding:0;text-align:center;vertical-align:middle}
+  .tt .cn{min-width:162px;max-width:185px;text-align:left;padding:0 8px;font-size:11.5px;background:#faf9f6}
+  .tt .hd th{background:var(--hbg);color:var(--htext);font-size:10px;height:24px;font-weight:500;letter-spacing:.08em}
+  .tt .hn th{background:#2c2926;color:#e0dbd2;font-size:10px;height:22px}
+  .tt .ws{background:var(--ws)!important}.tt .wu{background:var(--wu)!important}
+  .tt .hd .ws,.tt .hd .wu{background:#6b4f00!important;color:#ffe28a!important}
+  .tt .hn .ws,.tt .hn .wu{background:#5a4200!important;color:#ffdb6e!important}
+  .tt .tc{background:#eef1fd!important}
+  .tt .hd .tc{background:#1a3a8f!important;color:#fff!important}
+  .tt .hn .tc{background:#152e7a!important;color:#c7d4ff!important}
+  .tt tbody tr{height:var(--cell)}.tt tbody tr:hover td{background:var(--hover)}
+  .tt tbody tr:hover td.ws{background:#fff7d0!important}.tt tbody tr:hover td.wu{background:#fff3b8!important}
+
+  /* CHECKBOX */
+  .cc{width:var(--cell);cursor:pointer}
+  .cc input[type=checkbox]{display:none}
+  .cc label{display:flex;align-items:center;justify-content:center;width:100%;height:var(--cell);cursor:pointer;user-select:none}
+  .cc label::after{content:'';display:block;width:13px;height:13px;border:1.5px solid #bbb;border-radius:3px}
+  .cc input:checked+label::after{content:'✓';background:var(--done-bg);border-color:var(--done);color:var(--done);font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+  /* TASK NAME */
+  .tnc{height:28px;display:flex;align-items:center;gap:5px}
+  .tnc input{width:100%;border:none;background:transparent;font-family:'DM Mono',monospace;font-size:11.5px;color:var(--text);outline:none;padding:2px 0}
+  .tnc input::placeholder{color:#bbb;font-style:italic}
+  .tnc input:focus{color:var(--accent)}
+  .ti{color:var(--muted);font-size:9px;min-width:16px}
+
+  /* NOTES & PROGRESS */
+  .nt{min-width:105px;max-width:135px}
+  .ni{width:100%;border:none;background:transparent;font-family:'DM Mono',monospace;font-size:10.5px;color:var(--text);outline:none;padding:3px 6px;resize:none;height:var(--cell);overflow:hidden}
+  .ni:focus{background:#f0f4ff;color:var(--accent)}
+  .pc{min-width:52px}
+  .pb-wrap{padding:3px 6px}
+  .pb{background:#e8e4dc;border-radius:10px;height:5px;overflow:hidden}
+  .pbf{height:100%;background:var(--done);border-radius:10px;transition:width .3s}
+  .pp{font-size:9px;color:var(--muted);text-align:right}
+
+  /* GOALS */
+  .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:11px;padding:16px}
+  .gi{display:flex;align-items:center;gap:8px;background:#faf9f6;border:1px solid var(--border);border-radius:8px;padding:9px 12px}
+  .gn{width:23px;height:23px;background:var(--hbg);color:var(--htext);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+  .ginp{flex:1;border:none;background:transparent;font-family:'DM Mono',monospace;font-size:11.5px;color:var(--text);outline:none}
+  .ginp::placeholder{color:#bbb;font-style:italic}
+  .ginp:focus{color:var(--accent)}
+  .ginp.done{text-decoration:line-through;color:var(--muted)!important}
+  .gcb{accent-color:var(--done);width:15px;height:15px;cursor:pointer}
+
+  /* HABIT */
+  .ht-wrap{overflow-x:auto}
+  table.ht{border-collapse:collapse;width:100%;min-width:540px}
+  .ht th{background:var(--hbg);color:var(--htext);padding:9px 11px;text-align:left;font-size:10px;letter-spacing:.07em;text-transform:uppercase;font-weight:500;border:1px solid #333}
+  .ht td{border:1px solid var(--border);padding:7px 11px;font-size:11.5px;vertical-align:middle}
+  .ht tbody tr:nth-child(even) td{background:#faf9f6}
+  .ht tbody tr:hover td{background:var(--accent-light)}
+  .hi{border:none;background:transparent;font-family:'DM Mono',monospace;font-size:11.5px;color:var(--text);outline:none;width:100%}
+  .hi:focus{color:var(--accent)}
+  .tgi{width:46px;border:1px solid var(--border);border-radius:4px;padding:2px 5px;font-family:'DM Mono',monospace;font-size:11.5px;text-align:center;outline:none;background:var(--surface)}
+  .tgi:focus{border-color:var(--accent)}
+  .badge{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;padding:2px 9px;font-size:10.5px;font-weight:700}
+  .bg2{background:var(--done-bg);color:var(--done)}
+  .bo{background:#fff3e0;color:var(--streak)}
+  .hbar{height:5px;background:#e8e4dc;border-radius:3px;margin-top:3px;overflow:hidden}
+  .hbf{height:100%;background:var(--done);border-radius:3px;transition:width .3s}
+  .ha{display:flex;gap:6px;padding:11px 16px;border-top:1px solid var(--border-light)}
+
+  .footer{text-align:center;padding:15px;color:var(--muted);font-size:10.5px;border-top:1px solid var(--border-light);margin-top:4px}
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--hbg);color:var(--htext);padding:9px 20px;border-radius:24px;font-size:11.5px;font-family:'DM Mono',monospace;box-shadow:0 8px 32px rgba(0,0,0,.1);transition:transform .3s,opacity .3s;opacity:0;pointer-events:none;z-index:9999}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+  @media print{
+    body{background:#fff;font-size:10px}
+    .topbar,.stats,.btn,.ha,.footer,#toast,.ov-grid{display:none!important}
+    .wrap{padding:0;max-width:100%}
+    .card{box-shadow:none;border:1px solid #ccc;page-break-inside:avoid;margin-bottom:10px}
+    .ch,.tt th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .tt .ws,.tt .wu{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:A4 landscape;margin:10mm}
+  }
+  @media(max-width:600px){
+    .topbar{padding:10px 10px}.logo{font-size:14px}
+    .wrap{padding:10px 4px 36px}.gg{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="logo">📅 Task Tracker <span id="topTitle">—</span></div>
+    <div class="month-nav">
+      <button class="nav-btn" onclick="changeMonth(-1)">◀</button>
+      <select id="msel" onchange="jumpToMonth(this.value)"></select>
+      <button class="nav-btn" onclick="changeMonth(1)">▶</button>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn bs" onclick="saveAll()">💾 Save</button>
+    <button class="btn bp" onclick="window.print()">🖨 Print</button>
+    <button class="btn bg" onclick="exportData()">⬇ Export</button>
+    <button class="btn bg" onclick="document.getElementById('imp').click()">⬆ Import</button>
+    <button class="btn bd" onclick="resetMonth()">🗑 Reset Month</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- YEAR OVERVIEW -->
+  <div class="card">
+    <div class="ch">🗓 <span id="ovTitle">Year Overview</span></div>
+    <div class="ov-grid" id="ovGrid"></div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="pill"><span class="v" id="sDone" style="color:var(--done)">0</span>&nbsp;done</div>
+    <div class="pill"><span class="v" id="sPct" style="color:var(--accent)">0%</span>&nbsp;completion</div>
+    <div class="pill"><span class="v" id="sStr" style="color:var(--streak)">0</span>&nbsp;best streak</div>
+    <div class="pill"><span class="v" id="sLeft" style="color:#c92a2a">—</span>&nbsp;days left</div>
+    <div class="pill"><span class="v" id="sPast" style="color:var(--muted)">—</span>&nbsp;days passed</div>
+  </div>
+
+  <!-- GRID -->
+  <div class="card">
+    <div class="ch" id="gridTitle">✅ Daily Habit Grid</div>
+    <div class="tw">
+      <table class="tt" id="tt">
+        <thead><tr class="hd" id="hd"></tr><tr class="hn" id="hn"></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- GOALS -->
+  <div class="card">
+    <div class="ch" id="goalTitle">🎯 Monthly Goals</div>
+    <div class="gg" id="gg"></div>
+  </div>
+
+  <!-- HABITS -->
+  <div class="card">
+    <div class="ch">🔥 Habit Streak Tracker</div>
+    <div class="ht-wrap">
+      <table class="ht">
+        <thead><tr>
+          <th style="width:26px">#</th><th>Habit Name</th>
+          <th style="width:90px">Target Days</th>
+          <th style="width:110px">Completed</th>
+          <th style="width:110px">Streak</th>
+          <th style="width:105px">Progress</th>
+        </tr></thead>
+        <tbody id="hb"></tbody>
+      </table>
+    </div>
+    <div class="ha">
+      <button class="btn bp bsm" onclick="addHabit()">+ Add Habit</button>
+      <button class="btn bg bsm" onclick="refreshHabits()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <div class="footer">Daily Task Tracker · All Months · Saved in your browser · ❤️</div>
+</div>
+
+<div id="toast"></div>
+<input type="file" id="imp" accept=".json" style="display:none" onchange="importData(event)">
+
+<script>
+// ── CONSTANTS ─────────────────────────────────────────────
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DL=['S','M','T','W','T','F','S'];
+const DEF_TASKS=['Early Morning Wake Up','Exercise','Breakfast','Egg','Banana','Reading','Office','Early Dinner','Skills','Home Call','Home Work','Communication','Next Day Plan Schedule','',''];
+const DEF_HABITS=[{name:'Early Morning Wake Up',target:28},{name:'Exercise',target:25},{name:'Reading',target:28},{name:'No Late Night',target:26},{name:'Meditation',target:20}];
+
+// ── STATE ─────────────────────────────────────────────────
+const NOW=new Date();
+let Y=NOW.getFullYear(), M=NOW.getMonth();
+let tasks=[...DEF_TASKS], habits=DEF_HABITS.map(h=>({...h}));
+let md={checks:{},notes:{},goals:emptyGoals()};
+
+function emptyGoals(){return Array(5).fill(null).map(()=>({text:'',done:false}))}
+function mkey(y,m){return`${y}_${String(m+1).padStart(2,'0')}`}
+function dim(y,m){return new Date(y,m+1,0).getDate()}
+function dow(y,m,d){return new Date(y,m,d).getDay()}
+function isSat(y,m,d){return dow(y,m,d)===6}
+function isSun(y,m,d){return dow(y,m,d)===0}
+
+// ── STORAGE ───────────────────────────────────────────────
+function loadGlobal(){
+  try{const g=JSON.parse(localStorage.getItem('ttg')||'{}');
+    if(g.tasks)tasks=g.tasks; if(g.habits)habits=g.habits;
+  }catch{}
+}
+function saveGlobal(){
+  collectNames();collectHabits();
+  localStorage.setItem('ttg',JSON.stringify({tasks,habits}));
+}
+function loadMonth(y,m){
+  try{return JSON.parse(localStorage.getItem('ttm_'+mkey(y,m))||'null')||{checks:{},notes:{},goals:emptyGoals()}}
+  catch{return{checks:{},notes:{},goals:emptyGoals()}}
+}
+function saveMonth(y,m,data){localStorage.setItem('ttm_'+mkey(y,m),JSON.stringify(data))}
+function loadCur(){md=loadMonth(Y,M)}
+function saveCur(){collectNotes();collectGoals();saveMonth(Y,M,md)}
+
+// ── SAVE / RESET / EXPORT / IMPORT ────────────────────────
+function saveAll(){
+  saveGlobal();saveCur();
+  toast('💾 Saved!');updateStats();refreshHabits();buildOverview();
+}
+function resetMonth(){
+  if(!confirm(`Reset ALL data for ${MN[M]} ${Y}?`))return;
+  localStorage.removeItem('ttm_'+mkey(Y,M));
+  loadCur();rebuildAll();toast('🗑 Cleared');
+}
+function exportData(){
+  saveGlobal();saveCur();
+  const all={};
+  for(let k in localStorage)if(k.startsWith('ttm_')||k==='ttg')all[k]=JSON.parse(localStorage[k]);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(all,null,2)],{type:'application/json'}));
+  a.download=`tasktracker-${mkey(Y,M)}.json`;a.click();toast('⬇ Exported!');
+}
+function importData(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{const d=JSON.parse(ev.target.result);
+      for(const k in d)localStorage.setItem(k,JSON.stringify(d[k]));
+      loadGlobal();loadCur();rebuildAll();toast('⬆ Imported!');
+    }catch{toast('❌ Invalid file')}
+  };
+  r.readAsText(f);e.target.value='';
+}
+
+// ── MONTH NAV ─────────────────────────────────────────────
+function buildSelect(){
+  const s=document.getElementById('msel');s.innerHTML='';
+  for(let y=NOW.getFullYear()-1;y<=NOW.getFullYear()+3;y++){
+    for(let m=0;m<12;m++){
+      const o=document.createElement('option');
+      o.value=`${y}_${m}`;o.textContent=`${MN[m]} ${y}`;
+      if(y===Y&&m===M)o.selected=true;
+      s.appendChild(o);
+    }
+  }
+}
+function jumpToMonth(v){
+  saveCur();saveGlobal();
+  const[y,m]=v.split('_').map(Number);Y=y;M=m;
+  loadCur();rebuildAll();
+}
+function changeMonth(dir){
+  saveCur();saveGlobal();
+  M+=dir;if(M<0){M=11;Y--}if(M>11){M=0;Y++}
+  loadCur();rebuildAll();
+}
+
+// ── OVERVIEW ──────────────────────────────────────────────
+function buildOverview(){
+  const g=document.getElementById('ovGrid');g.innerHTML='';
+  document.getElementById('ovTitle').textContent=`${Y} — Year Overview`;
+  for(let m=0;m<12;m++){
+    const d=loadMonth(Y,m),days=dim(Y,m);
+    const total=tasks.length*days;
+    let done=0;for(const k in d.checks)if(d.checks[k])done++;
+    const pct=total>0?Math.round(done/total*100):0;
+    const div=document.createElement('div');
+    div.className='ov-tile'+(m===M?' cur':'');
+    div.onclick=()=>{saveCur();saveGlobal();M=m;Y=Y;loadCur();rebuildAll()};
+    div.innerHTML=`<div class="ov-name">${MN[m].slice(0,3)}</div>
+      <div class="ov-pct">${pct}%</div>
+      <div class="ov-bar"><div class="ov-fill" style="width:${pct}%"></div></div>
+      <div class="ov-sub">${done}/${total}</div>`;
+    g.appendChild(div);
+  }
+}
+
+// ── TABLE ─────────────────────────────────────────────────
+function buildTable(){
+  const days=dim(Y,M);
+  const hd=document.getElementById('hd'),hn=document.getElementById('hn'),tb=document.getElementById('tb');
+  hd.innerHTML='';hn.innerHTML='';tb.innerHTML='';
+
+  document.getElementById('gridTitle').textContent=`✅ ${MN[M]} ${Y} — Daily Habit Grid`;
+  document.getElementById('goalTitle').textContent=`🎯 Monthly Goals — ${MN[M]} ${Y}`;
+  document.getElementById('topTitle').textContent=`${MN[M]} ${Y}`;
+
+  const mk=(t,cls,txt)=>{const e=document.createElement(t);e.className=cls;e.textContent=txt;return e};
+  hd.appendChild(mk('th','cn','TASK / DATE'));hn.appendChild(mk('th','cn',''));
+
+  const td=NOW.getFullYear()===Y&&NOW.getMonth()===M?NOW.getDate():-1;
+  for(let d=1;d<=days;d++){
+    const sat=isSat(Y,M,d),sun=isSun(Y,M,d),cur=d===td;
+    const cls=(sat?'ws':sun?'wu':'')+(cur?' tc':'');
+    const th1=mk('th',cls.trim(),DL[dow(Y,M,d)]);th1.title=`${DL[dow(Y,M,d)]} ${d} ${MN[M]}`;
+    hd.appendChild(th1);hn.appendChild(mk('th',cls.trim(),d));
+  }
+  hd.appendChild(mk('th','nt','NOTES'));hn.appendChild(mk('th','nt',''));
+  hd.appendChild(mk('th','pc','DONE'));hn.appendChild(mk('th','pc',''));
+
+  tasks.forEach((n,i)=>buildRow(i,n,tb,days,td));
+}
+
+function buildRow(i,name,tb,days,todayD){
+  const tr=document.createElement('tr');tr.id='r'+i;
+  const editable=i>=13;
+  const tdN=document.createElement('td');tdN.className='cn';
+  tdN.innerHTML=`<div class="tnc"><span class="ti">${i+1}</span>
+    <input type="text" id="tn${i}" value="${esc(name)}" placeholder="${editable?'Custom task…':''}"
+      ${editable?'':'readonly'} onchange="tasks[${i}]=this.value;autoSave()"
+      style="${editable?'':'cursor:default'}"></div>`;
+  tr.appendChild(tdN);
+
+  for(let d=1;d<=days;d++){
+    const k=`t${i}_d${d}`;
+    const sat=isSat(Y,M,d),sun=isSun(Y,M,d),cur=d===todayD;
+    let cls='cc'+(sat?' ws':sun?' wu':'')+(cur?' tc':'');
+    const td=document.createElement('td');td.className=cls;
+    td.innerHTML=`<input type="checkbox" id="${k}" ${md.checks[k]?'checked':''} onchange="chk('${k}',${i})">
+      <label for="${k}" title="${esc(name||'Task '+(i+1))} — ${d} ${MN[M]}"></label>`;
+    tr.appendChild(td);
+  }
+
+  const tdn=document.createElement('td');tdn.className='nt';
+  tdn.innerHTML=`<textarea class="ni" id="no${i}" placeholder="note…" onchange="onNote(${i})">${esc(md.notes['t'+i]||'')}</textarea>`;
+  tr.appendChild(tdn);
+
+  const tdp=document.createElement('td');tdp.className='pc';tdp.id='p'+i;
+  tdp.innerHTML=pbar(i,days);tr.appendChild(tdp);
+  tb.appendChild(tr);
+}
+
+function pbar(i,days){
+  days=days||dim(Y,M);
+  let done=0;for(let d=1;d<=days;d++)if(md.checks[`t${i}_d${d}`])done++;
+  const p=Math.round(done/days*100);
+  return`<div class="pb-wrap"><div class="pb"><div class="pbf" style="width:${p}%"></div></div><div class="pp">${done}/${days}</div></div>`;
+}
+
+// ── EVENTS ────────────────────────────────────────────────
+function chk(k,i){md.checks[k]=document.getElementById(k).checked;document.getElementById('p'+i).innerHTML=pbar(i);updateStats();autoSave()}
+function onNote(i){md.notes['t'+i]=document.getElementById('no'+i).value;autoSave()}
+function collectNotes(){tasks.forEach((_,i)=>{const e=document.getElementById('no'+i);if(e)md.notes['t'+i]=e.value})}
+function collectNames(){tasks.forEach((_,i)=>{const e=document.getElementById('tn'+i);if(e)tasks[i]=e.value})}
+let ast;function autoSave(){clearTimeout(ast);ast=setTimeout(saveAll,1800)}
+
+// ── STATS ─────────────────────────────────────────────────
+function updateStats(){
+  const days=dim(Y,M);
+  let done=0,possible=tasks.length*days;
+  for(const k in md.checks)if(md.checks[k])done++;
+  document.getElementById('sDone').textContent=done;
+  document.getElementById('sPct').textContent=possible?Math.round(done/possible*100)+'%':'0%';
+  let best=0;
+  for(let i=0;i<tasks.length;i++){let c=0,b=0;for(let d=1;d<=days;d++){if(md.checks[`t${i}_d${d}`]){c++;b=Math.max(b,c)}else c=0}best=Math.max(best,b)}
+  document.getElementById('sStr').textContent=best;
+  const isCur=NOW.getFullYear()===Y&&NOW.getMonth()===M;
+  if(isCur){document.getElementById('sLeft').textContent=days-NOW.getDate();document.getElementById('sPast').textContent=NOW.getDate()}
+  else if(new Date(Y,M,1)<NOW){document.getElementById('sLeft').textContent=0;document.getElementById('sPast').textContent=days}
+  else{document.getElementById('sLeft').textContent=days;document.getElementById('sPast').textContent=0}
+}
+
+// ── GOALS ─────────────────────────────────────────────────
+function buildGoals(){
+  const g=document.getElementById('gg');g.innerHTML='';
+  md.goals.forEach((gl,i)=>{
+    const d=document.createElement('div');d.className='gi';
+    d.innerHTML=`<div class="gn">${i+1}</div>
+      <input class="ginp${gl.done?' done':''}" id="gl${i}" type="text" value="${esc(gl.text)}" placeholder="Goal ${i+1}…" onchange="md.goals[${i}].text=this.value;autoSave()">
+      <input type="checkbox" class="gcb" id="gd${i}" ${gl.done?'checked':''} title="Mark done"
+        onchange="md.goals[${i}].done=this.checked;document.getElementById('gl${i}').className='ginp'+(this.checked?' done':'');autoSave()">`;
+    g.appendChild(d);
+  });
+}
+function collectGoals(){md.goals.forEach((_,i)=>{const t=document.getElementById('gl'+i),c=document.getElementById('gd'+i);if(t)md.goals[i].text=t.value;if(c)md.goals[i].done=c.checked})}
+
+// ── HABITS ────────────────────────────────────────────────
+function renderHabits(){
+  const tbody=document.getElementById('hb');tbody.innerHTML='';
+  const days=dim(Y,M);
+  habits.forEach((h,i)=>{
+    const ti=tasks.findIndex(t=>t.toLowerCase()===(h.name||'').toLowerCase());
+    let comp=0,str=0,c=0;
+    if(ti>=0)for(let d=1;d<=days;d++){if(md.checks[`t${ti}_d${d}`]){comp++;c++;str=Math.max(str,c)}else c=0}
+    const pct=h.target?Math.min(100,Math.round(comp/h.target*100)):0;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="color:var(--muted);font-size:10px">${i+1}</td>
+      <td><input class="hi" value="${esc(h.name)}" placeholder="Habit…" onchange="habits[${i}].name=this.value;autoSave()"></td>
+      <td><input class="tgi" type="number" min="1" max="31" value="${h.target||days}" onchange="habits[${i}].target=+this.value;renderHabits();autoSave()"></td>
+      <td><span class="badge bg2">${comp} days</span></td>
+      <td><span class="badge bo">🔥 ${str}</span></td>
+      <td><div style="font-size:9px;color:var(--muted);margin-bottom:2px">${pct}% of target</div><div class="hbar"><div class="hbf" style="width:${pct}%"></div></div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function addHabit(){habits.push({name:'',target:dim(Y,M)});renderHabits();autoSave()}
+function refreshHabits(){collectHabits();renderHabits()}
+function collectHabits(){document.querySelectorAll('.hi').forEach((e,i)=>{if(habits[i])habits[i].name=e.value})}
+
+// ── UTILS ─────────────────────────────────────────────────
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+
+// ── REBUILD ───────────────────────────────────────────────
+function rebuildAll(){
+  buildSelect();buildTable();buildGoals();renderHabits();updateStats();buildOverview();
+}
+
+// ── INIT ──────────────────────────────────────────────────
+loadGlobal();loadCur();rebuildAll();
+</script>
+</body>
+</html>
